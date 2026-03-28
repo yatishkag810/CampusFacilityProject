@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <h1>Facility Utilization Analytics</h1>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Facilities</h3>
+            <p class="stat-value">{{ stats.bookings_count|length }}</p>
+            <p class="stat-label">Active facilities</p>
+        </div>
+        <div class="stat-card" style="border-top: 4px solid var(--accent-primary);">
+            <h3>🕒 Peak Hour</h3>
+            <p class="stat-value">{{ stats.peak_hour }}:00</p>
+            <p class="stat-label">Most active booking time</p>
+        </div>
+        <div class="stat-card" style="border-top: 4px solid var(--accent-secondary);">
+            <h3>🏷️ Busiest Facility</h3>
+            <p class="stat-value" style="font-size: 1.5rem;">{{ stats.busiest_facility[:15] if stats.busiest_facility else 'N/A' }}</p>
+            <p class="stat-label">Highest overall utilization</p>
+        </div>
+        <div class="stat-card" style="border-top: 4px solid var(--warning);">
+            <h3>📊 Avg Daily Usage</h3>
+            <p class="stat-value">{{ peak_analysis.avg_daily_usage }}h</p>
+            <p class="stat-label">Average hours per day</p>
+        </div>
+    </div>
+
+    <div class="charts-container">
+        <div class="chart-card">
+            <h3>Facility Usage Hours</h3>
+            <canvas id="facilityChart" width="400" height="200"></canvas>
+        </div>
+
+        <div class="chart-card">
+            <h3>Daily Usage Trend (Last 30 Days)</h3>
+            <canvas id="dailyChart" width="400" height="200"></canvas>
+        </div>
+
+        <div class="chart-card">
+            <h3>Hourly Usage Pattern</h3>
+            <canvas id="hourlyChart" width="400" height="200"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <h2>Peak Usage Analysis</h2>
+        <div class="analysis-grid">
+            <div class="analysis-section">
+                <h4>Top Peak Hours</h4>
+                <ul>
+                {% for hour, usage in peak_analysis.peak_hours %}
+                    <li>{{ hour }}:00 - {{ "%.1f"|format(usage) }} hours</li>
+                {% endfor %}
+                </ul>
+            </div>
+
+            <div class="analysis-section">
+                <h4>Busiest Days</h4>
+                <ul>
+                {% for date, usage in peak_analysis.busiest_days %}
+                    <li>{{ date }} - {{ "%.1f"|format(usage) }} hours</li>
+                {% endfor %}
+                </ul>
+            </div>
+
+            <div class="analysis-section">
+                <h4>Recommendations</h4>
+                <ul>
+                {% for rec in peak_analysis.recommendations %}
+                    <li>{{ rec }}</li>
+                {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <h2>Detailed Statistics</h2>
+        <div class="stats-tables">
+            <div class="table-section">
+                <h4>Facility Utilization</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Facility</th>
+                            <th>Type</th>
+                            <th>Bookings</th>
+                            <th>Hours Used</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for facility in stats.bookings_count %}
+                        <tr>
+                            <td>{{ facility.name }}</td>
+                            <td>{{ facility.type|replace('_', ' ')|title }}</td>
+                            <td>{{ facility.total_bookings }}</td>
+                            <td>{{ "%.1f"|format(stats.hours_utilized.get(facility.name, 0)) }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/analytics-data')
+        .then(response => response.json())
+        .then(data => {
+            // Facility Usage Chart
+            new Chart(document.getElementById('facilityChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.facility_usage.labels,
+                    datasets: [{
+                        label: 'Hours Used',
+                        data: data.facility_usage.data,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Daily Usage Chart
+            new Chart(document.getElementById('dailyChart'), {
+                type: 'line',
+                data: {
+                    labels: data.daily_usage.labels,
+                    datasets: [{
+                        label: 'Daily Hours',
+                        data: data.daily_usage.data,
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Hourly Usage Chart
+            new Chart(document.getElementById('hourlyChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.hourly_usage.labels,
+                    datasets: [{
+                        label: 'Hours Used',
+                        data: data.hourly_usage.data,
+                        backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        })
+        .catch(error => console.error('Error loading chart data:', error));
+});
+</script>
+
+<style>
+.charts-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 2rem;
+    margin: 2rem 0;
+}
+
+.chart-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-md);
+}
+
+.analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+.analysis-section h4 {
+    color: var(--accent-primary);
+    margin-bottom: 0.75rem;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.analysis-section ul {
+    list-style: none;
+    padding: 0;
+}
+
+.analysis-section li {
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-muted);
+}
+
+.stats-tables {
+    display: grid;
+    gap: 2rem;
+    margin-top: 1rem;
+}
+
+.table-section h4 {
+    color: var(--primary);
+    margin-bottom: 1rem;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-surface);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+th, td {
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+
+th {
+    background: var(--bg-main);
+    color: var(--text-muted);
+    font-weight: 600;
+}
+</style>
+{% endblock %}

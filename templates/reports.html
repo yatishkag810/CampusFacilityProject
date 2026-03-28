@@ -1,0 +1,428 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <h1>Facility Usage Reports</h1>
+
+    <div class="glass-card">
+        <h2>Generate Report</h2>
+        <form method="POST" class="report-form">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="start_date">Start Date</label>
+                    <input type="date" id="start_date" name="start_date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="end_date">End Date</label>
+                    <input type="date" id="end_date" name="end_date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="facility_id">Facility (Optional)</label>
+                    <select id="facility_id" name="facility_id">
+                        <option value="">All Facilities</option>
+                        {% for facility in facilities %}
+                        <option value="{{ facility.id }}">{{ facility.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Generate Report</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="glass-card">
+        <h2>Debug Information</h2>
+        <p><strong>Current User:</strong> {{ session.username }} ({{ session.role }})</p>
+        <p><strong>Database Status:</strong> Connected</p>
+        <p><strong>Test Data:</strong> 8 bookings available (April 2026)</p>
+        <p><strong>Tip:</strong> Make sure to select date ranges that include April 2026 for testing.</p>
+    </div>
+
+    <div class="glass-card">
+        <h2>Quick Test Report</h2>
+        <p>Try this pre-filled form to test report generation:</p>
+        <form method="POST" class="report-form">
+            <input type="hidden" name="start_date" value="2026-04-01">
+            <input type="hidden" name="end_date" value="2026-04-30">
+            <input type="hidden" name="facility_id" value="">
+            <button type="submit" class="btn btn-success">Generate Test Report (April 2026)</button>
+        </form>
+    </div>
+
+    {% if report_data %}
+    <div class="report-results">
+        <div class="glass-card summary-dashboard">
+            <h2>📊 Report Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="summary-icon">📖</div>
+                    <div class="summary-content">
+                        <p class="summary-label">Total Bookings</p>
+                        <h3 class="summary-value">{{ report_data.total_bookings }}</h3>
+                    </div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-icon">⏱️</div>
+                    <div class="summary-content">
+                        <p class="summary-label">Total Hours</p>
+                        <h3 class="summary-value">{{ "%.1f"|format(report_data.total_hours) }}</h3>
+                    </div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-icon">🏢</div>
+                    <div class="summary-content">
+                        <p class="summary-label">Facilities Used</p>
+                        <h3 class="summary-value">{{ report_data.facility_usage|length }}</h3>
+                    </div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-icon">👥</div>
+                    <div class="summary-content">
+                        <p class="summary-label">Active Users</p>
+                        <h3 class="summary-value">{{ report_data.user_stats|length }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h2>Facility Usage Breakdown</h2>
+            <div class="usage-chart">
+                <canvas id="facilityUsageChart" width="600" height="300"></canvas>
+            </div>
+        </div>
+
+        <div class="report-tables">
+            <div class="glass-card">
+                <h2>Top Facilities by Usage</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Facility</th>
+                            <th>Hours Used</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for facility, hours in report_data.facility_usage.items() %}
+                        <tr>
+                            <td>{{ facility }}</td>
+                            <td>{{ "%.1f"|format(hours) }}</td>
+                            <td>{{ "%.1f"|format((hours / report_data.total_hours) * 100) }}%</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="glass-card">
+                <h2>Top Users by Activity</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Hours Booked</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for user, hours in report_data.user_stats.items() %}
+                        <tr>
+                            <td>{{ user }}</td>
+                            <td>{{ "%.1f"|format(hours) }}</td>
+                            <td>{{ "%.1f"|format((hours / report_data.total_hours) * 100) }}%</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h2>Detailed Bookings</h2>
+            <div class="export-options">
+                <button onclick="exportToCSV()" class="btn btn-secondary">Export to CSV</button>
+                <button onclick="printReport()" class="btn btn-secondary">Print Report</button>
+            </div>
+            <table id="bookings-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Facility</th>
+                        <th>User</th>
+                        <th>Duration (hrs)</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for booking in report_data.bookings %}
+                    <tr>
+                        <td>{{ booking.start_time[:10] }}</td>
+                        <td>{{ booking.start_time[11:16] }} - {{ booking.end_time[11:16] }}</td>
+                        <td>{{ booking.facility_name }}</td>
+                        <td>{{ booking.user_name }} ({{ booking.user_role }})</td>
+                        <td>{{ booking.duration_hours }}</td>
+                        <td><span class="status {{ booking.status }}">{{ booking.status|title }}</span></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+{% if report_data %}
+document.addEventListener('DOMContentLoaded', function() {
+    // Facility Usage Chart
+    const facilityLabels = {{ report_data.facility_usage.keys()|list|tojson }};
+    const facilityData = {{ report_data.facility_usage.values()|list|tojson }};
+
+    new Chart(document.getElementById('facilityUsageChart'), {
+        type: 'doughnut',
+        data: {
+            labels: facilityLabels,
+            datasets: [{
+                data: facilityData,
+                backgroundColor: [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                    '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                }
+            }
+        }
+    });
+});
+
+function exportToCSV() {
+    const table = document.getElementById('bookings-table');
+    let csv = [];
+
+    // Get headers
+    const headers = [];
+    for (let i = 0; i < table.rows[0].cells.length; i++) {
+        headers.push(table.rows[0].cells[i].textContent);
+    }
+    csv.push(headers.join(','));
+
+    // Get data
+    for (let i = 1; i < table.rows.length; i++) {
+        const row = [];
+        for (let j = 0; j < table.rows[i].cells.length; j++) {
+            row.push('"' + table.rows[i].cells[j].textContent + '"');
+        }
+        csv.push(row.join(','));
+    }
+
+    // Download
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'facility_usage_report.csv';
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+function printReport() {
+    window.print();
+}
+{% endif %}
+</script>
+
+<style>
+.report-form {
+    margin-top: 1rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.form-group input,
+.form-group select {
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.summary-item {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    background: var(--bg-hover);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    transition: transform 0.2s ease;
+}
+
+.summary-item:hover {
+    transform: translateY(-2px);
+    background: var(--bg-surface);
+}
+
+.summary-icon {
+    font-size: 2rem;
+    background: var(--bg-surface);
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+}
+
+.summary-value {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.summary-label {
+    margin: 0 0 0.25rem 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.summary-item p {
+    margin: 0.5rem 0 0 0;
+    color: var(--text-muted);
+}
+
+.usage-chart {
+    margin: 1rem 0;
+    display: flex;
+    justify-content: center;
+}
+
+.report-tables table, 
+#bookings-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+th {
+    background: var(--bg-main);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 2px solid var(--border-color);
+}
+
+td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+}
+
+tr:hover td {
+    background-color: var(--bg-hover);
+}
+
+.export-options {
+    margin-bottom: 1rem;
+    display: flex;
+    gap: 1rem;
+}
+
+.status {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.status.approved {
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+}
+
+.status.pending {
+    background: rgba(251, 191, 36, 0.2);
+    color: #fbbf24;
+}
+
+.status.rejected {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}
+
+@media print {
+    body {
+        background: white !important;
+        color: black !important;
+    }
+
+    .glass-card {
+        background: white !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+    }
+
+    .btn, .export-options {
+        display: none !important;
+    }
+}
+</style>
+{% endblock %}

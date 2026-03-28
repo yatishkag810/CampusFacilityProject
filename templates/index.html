@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="glass-card" style="text-align: center; padding: 6rem 2rem; border-color: rgba(0,0,0,0.05); position: relative; overflow: hidden;">
+    <h1 style="font-size: 3.5rem; line-height: 1.1; margin-bottom: 1.5rem; background: linear-gradient(135deg, #0f172a, #4f46e5); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.04em;">Optimize Your<br>Campus Assets</h1>
+    <p style="color: var(--text-muted); font-size: 1.25rem; max-width: 600px; margin: 0 auto 3rem auto; line-height: 1.7;">
+        Seamlessly book labs, seminar halls, and sports areas with intelligent conflict resolution and real-time utilization analytics.
+    </p>
+    <div style="display: flex; gap: 1.5rem; justify-content: center;">
+        <a href="/login/student" class="btn btn-primary" style="padding: 1rem 2rem; font-size: 1.05rem; border-radius: 999px;">Student Portal</a>
+        <a href="/login/faculty" class="btn btn-secondary" style="padding: 1rem 2rem; font-size: 1.05rem; border-radius: 999px;">Faculty Portal</a>
+    </div>
+</div>
+<div class="stats-grid" style="margin-top: 3rem;">
+    <div class="stat-card">
+        <h3>Smart Scheduling</h3>
+        <p class="stat-label">Queue-based algorithm prevents overlap</p>
+    </div>
+    <div class="stat-card">
+        <h3>Role Based Access</h3>
+        <p class="stat-label">Dedicated workflows for each role</p>
+    </div>
+    <div class="stat-card">
+        <h3>Live Analytics</h3>
+        <p class="stat-label">Dashboards tracking peak facility usage</p>
+    </div>
+</div>
+{% endblock %}

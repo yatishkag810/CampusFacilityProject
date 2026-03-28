@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Facility Analyzer</title>
+    <!-- Use Inter Typography for Professional SaaS Look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="glass-nav">
+        <div class="nav-brand">Campus Facility Analyzer</div>
+        <div class="nav-links">
+            {% if session.get('username') %}
+                <span class="user-badge">{{ session.username }} ({{ session.role }})</span>
+                {% if session.role == 'admin' %}
+                    <a href="/admin">Dashboard</a>
+                    <a href="/analytics">Analytics</a>
+                    <a href="/reports">Reports</a>
+                    <a href="/notifications">Notifications</a>
+                    <a href="/logs">Logs</a>
+                {% elif session.role == 'faculty' %}
+                    <a href="/faculty">Dashboard</a>
+                {% else %}
+                    <a href="/student">Dashboard</a>
+                {% endif %}
+                <a href="/logout" class="btn btn-primary" style="padding: 0.5rem 1rem;">Logout</a>
+            {% else %}
+                <a href="/">Home</a>
+                <a href="/login/student">Student Login</a>
+                <a href="/login/faculty">Faculty Login</a>
+                <a href="/login/admin">Admin Login</a>
+                <a href="/signup" class="btn btn-primary" style="padding: 0.5rem 1rem;">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="footer">
+        <p>&copy; 2026 Campus Facility Analyzer. Intelligent scheduling for modern campuses.</p>
+    </footer>
+
+    <!-- Toast Container for messages -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // Move any .message elements inside the toast container dynamically for a sleek popup feel
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('toastContainer');
+            document.querySelectorAll('.message').forEach(msg => {
+                container.appendChild(msg);
+                // Auto dismiss after 5 seconds
+                setTimeout(() => {
+                    msg.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                    msg.style.opacity = '0';
+                    msg.style.transform = 'translateY(10px)';
+                    setTimeout(() => msg.remove(), 400);
+                }, 5000);
+            });
+        });
+    </script>
+</body>
+</html>

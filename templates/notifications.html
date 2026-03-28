@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <h1>Notification Management</h1>
+
+    {% if message %}
+    <div class="message success">
+        {{ message }}
+    </div>
+    {% endif %}
+
+    <div class="glass-card">
+        <h2>Send Bulk Alerts</h2>
+        <form method="POST" class="notification-form">
+            <input type="hidden" name="action" value="bulk_alert">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="alert_type">Alert Type</label>
+                    <select id="alert_type" name="alert_type" required>
+                        <option value="maintenance">🛠️ Maintenance Alert</option>
+                        <option value="peak_usage">📈 Peak Usage Alert</option>
+                        <option value="custom">✍️ Custom Message</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="custom_message_group" style="display: none;">
+                    <label for="custom_message">Custom Message</label>
+                    <textarea id="custom_message" name="custom_message" rows="3" placeholder="Enter your custom alert message..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="notify_channel">Notification Channel</label>
+                    <select id="notify_channel" name="notify_channel">
+                        <option value="email">Email</option>
+                        <option value="sms">SMS</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Send Bulk Alert</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="glass-card">
+        <h2>Send Booking Reminders</h2>
+        <p>Send reminders for upcoming bookings to individual users.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Facility</th>
+                    <th>User</th>
+                    <th>Start Time</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for booking in bookings %}
+                <tr>
+                    <td>{{ booking.id }}</td>
+                    <td>{{ booking.facility_name }}</td>
+                    <td>{{ booking.user_name }}</td>
+                    <td>{{ booking.start_time }}</td>
+                    <td>
+                        <form method="POST" style="display: inline;">
+                            <input type="hidden" name="action" value="send_reminder">
+                            <input type="hidden" name="booking_id" value="{{ booking.id }}">
+                            <select name="notify_channel" style="margin-right: 0.5rem;">
+                                <option value="email">Email</option>
+                                <option value="sms">SMS</option>
+                            </select>
+                            <button type="submit" class="btn btn-secondary btn-small">Send Reminder</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="glass-card">
+        <h2>Automated Notifications</h2>
+        <div class="automation-info">
+            <div class="info-item">
+                <h4>📅 Booking Reminders</h4>
+                <p>Automatic reminders sent 2 hours before approved bookings</p>
+            </div>
+            <div class="info-item">
+                <h4>📈 Peak Usage Alerts</h4>
+                <p>Automated alerts during high-usage periods to suggest alternative times</p>
+            </div>
+            <div class="info-item">
+                <h4>✅ Status Updates</h4>
+                <p>Immediate notifications when booking status changes (approve/reject)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <h2>System Activity Logs</h2>
+        <div class="logs-preview">
+            <p class="text-muted">Real-time notification system events:</p>
+            <div class="log-entries">
+                <div class="log-entry"><span class="log-dot success"></span> Notification system initialized <small class="text-muted">— System</small></div>
+                <div class="log-entry"><span class="log-dot status-pending"></span> Automated reminders active <small class="text-muted">— Background Process</small></div>
+                <div class="log-entry"><span class="log-dot info"></span> Peak usage monitoring enabled <small class="text-muted">— Monitor</small></div>
+            </div>
+            <p style="font-size: 0.8rem; text-align: right;"><em>Full history in <code>notifications.log</code></em></p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('alert_type').addEventListener('change', function() {
+    const customGroup = document.getElementById('custom_message_group');
+    if (this.value === 'custom') {
+        customGroup.style.display = 'block';
+    } else {
+        customGroup.style.display = 'none';
+    }
+});
+</script>
+
+<style>
+.notification-form {
+    margin-top: 1rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.form-group select,
+.form-group textarea {
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.btn-small {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+}
+
+.automation-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.info-item {
+    padding: 1rem;
+    background: var(--bg-hover);
+    border-radius: 0.5rem;
+    text-align: center;
+    border: 1px solid var(--border-color);
+}
+
+.info-item h4 {
+    margin: 0 0 0.5rem 0;
+    color: var(--accent-primary);
+    font-size: 1.1rem;
+}
+
+.info-item p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.logs-preview {
+    margin-top: 1rem;
+}
+
+.log-entries {
+    background: var(--bg-hover);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin: 1rem 0;
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+}
+
+.log-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 10px;
+}
+.log-dot.success { background: var(--success); }
+.log-dot.info { background: var(--accent-primary); }
+.log-dot.status-pending { background: var(--warning); }
+
+.text-muted { color: var(--text-muted); }
+
+.log-entry {
+    margin-bottom: 0.25rem;
+    padding: 0.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dashboard-grid">
+    <div>
+        <div class="glass-card">
+            <h2>Book Facility</h2>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Select an available spot below.</p>
+            {% if message %}
+            <div class="message">{{ message }}</div>
+            {% endif %}
+            <form method="POST">
+                <div class="form-group">
+                    <label>Select Facility</label>
+                    <select name="facility_id" class="form-control" required>
+                        {% for f in facilities %}
+                        <option value="{{ f.id }}">{{ f.name }} (Cap: {{ f.capacity }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Start Time</label>
+                    <input type="datetime-local" name="start_time" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>End Time</label>
+                    <input type="datetime-local" name="end_time" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Request Spot</button>
+            </form>
+        </div>
+    </div>
+    <div>
+        <div class="glass-card" style="height: 100%; box-sizing: border-box;">
+            <h2>My Requests</h2>
+            <div style="overflow-x: auto;">
+                <table class="glass-table">
+                    <thead>
+                        <tr>
+                            <th>Facility</th>
+                            <th>Start</th>
+                            <th>End</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in bookings %}
+                        <tr>
+                            <td>{{ b.facility_name }}</td>
+                            <td>{{ b.start_time.replace('T', ' ') }}</td>
+                            <td>{{ b.end_time.replace('T', ' ') }}</td>
+                            <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+                            <td>
+                                <form method="POST" style="display:inline;">
+                                    <input type="hidden" name="booking_id" value="{{ b.id }}">
+                                    <button type="submit" name="action" value="delete" class="btn btn-danger" style="padding:0.25rem 0.5rem; font-size:0.8rem; border:none; border-radius:4px; font-weight:bold; cursor:pointer;" onclick="return confirm('Are you sure you want to delete this booking?')">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
